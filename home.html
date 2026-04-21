@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Home Chat</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body{font-family:Arial;margin:0;padding:10px}
+#chatBox{border:1px solid #ccc;height:400px;overflow-y:scroll;padding:10px;margin-bottom:10px}
+#msg{width:70%;padding:10px}
+button{padding:10px}
+.msg{margin:5px 0;padding:5px;background:#f1f1f1;border-radius:5px}
+</style>
+</head>
+<body>
+<h3>Global Chat - Welcome <span id="user"></span></h3>
+<button onclick="logout()">Logout</button>
+<div id="chatBox"></div>
+<input type="text" id="msg" placeholder="Type message...">
+<button onclick="sendMsg()">Send</button>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getDatabase, ref, push, onChildAdded, get } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+const firebaseConfig = { apiKey: "AIzaSyAspNNY_llzx50DHuZHKQlTCtDfjxLfwGM", authDomain: "chatapp-kent.firebaseapp.com", databaseURL: "https://chatapp-kent-default-rtdb.firebaseio.com", projectId: "chatapp-kent", storageBucket: "chatapp-kent.firebasestorage.app", messagingSenderId: "159662930183", appId: "1:159662930183:web:7be69a848d6cf7b6b72da2", measurementId: "G-WQ8M1TNRSS" };
+const app = initializeApp(firebaseConfig); const auth = getAuth(app); const db = getDatabase(app);
+let currentUser = null, currentUsername = '';
+onAuthStateChanged(auth, (user) => {
+if (user) {
+currentUser = user;
+get(ref(db, 'users/' + user.uid)).then((s) => {
+if (s.exists()) { currentUsername = s.val().username; document.getElementById('user').innerText = currentUsername; }
+});
+loadMessages();
+} else location.href = 'index.html';
+});
+function loadMessages() {
+onChildAdded(ref(db, 'messages'), (data) => {
+const msg = data.val();
+const div = document.createElement('div');
+div.className = 'msg';
+div.innerHTML = `<b>${msg.user}:</b> ${msg.text}`;
+document.getElementById('chatBox').appendChild(div);
+document.getElementById('chatBox').scrollTop = document.getElementById('chatBox').scrollHeight;
+});
+}
+window.sendMsg = function() {
+const text = msg.value;
+if (text.trim() === '') return;
+push(ref(db, 'messages'), { user: currentUsername, text: text, timestamp: Date.now() });
+msg.value = '';
+}
+window.logout = function() { signOut(auth); }
+msg.addEventListener('keypress', (e) => { if (e.key === 'Enter') sendMsg(); });
+</script></body></html>
